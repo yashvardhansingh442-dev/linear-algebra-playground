@@ -293,4 +293,5 @@ Bug reports, edge cases, and clearer from-scratch implementations are welcome. S
 3. Run `pytest` and `ruff check .` before submitting.
 
 - **Primary learning sources:** Gilbert Strang, *Introduction to Linear Algebra* (6th ed.) and MIT OCW 18.06.
-- **License:** MIT — see [`LICENSE`](LICENSE).
+- **Study books & papers:** Indexed in [`docs/README.md`](docs/README.md) (educational use only — see [`docs/LICENSE`](docs/LICENSE)).
+- **License:** MIT (code & original docs) — see [`LICENSE`](LICENSE).
