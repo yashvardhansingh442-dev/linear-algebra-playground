@@ -1,0 +1,36 @@
+EDUCATIONAL USE & THIRD-PARTY MATERIALS NOTICE
+
+1. Scope of the Root MIT License
+The MIT License in the root `LICENSE` file applies ONLY to the original source
+code, tests, benchmarks, and documentation authored by the repository owner
+(Yashvardhan Singh).
+
+2. Third-Party Books and Research Papers (`docs/books/`, `docs/reasearch-paper/`)
+The textbooks, lecture materials, and academic papers stored or referenced in
+this `docs/` directory are NOT licensed under the MIT License. All copyrights,
+trademarks, and intellectual property rights remain exclusively with their
+respective authors, publishers, and institutions.
+
+3. Educational Purpose Only
+These materials are included strictly for non-commercial, personal educational
+use, academic study, and reference alongside the from-scratch implementations
+in `src/linalg/` (inspired by MIT OpenCourseWare 18.06 and foundational
+numerical linear algebra literature).
+
+4. Restrictions
+- Do NOT redistribute, sell, or use these third-party books or papers for
+  commercial purposes.
+- If you fork or redistribute this repository, you are responsible for
+  complying with applicable copyright laws and publisher terms in your
+  jurisdiction (including removing third-party PDFs if required).
+
+5. Attribution & Removal Requests
+Full credit belongs to the original authors (including Gilbert Strang,
+Sheldon Axler, James H. Wilkinson, James W. Cooley, John W. Tukey, Carl Eckart,
+Gale Young, Magnus R. Hestenes, Eduard Stiefel, Alston S. Householder, Daniel D.
+Lee, H. Sebastian Seung, Walter Gander, Jürg Waldvogel/Joss, David S. Watkins,
+Lawrence Page, Sergey Brin, Rajeev Motwani, Terry Winograd, and others).
+
+If you are a copyright holder and would like any material removed from this
+repository, please open an issue or contact the repository maintainer and it
+will be removed promptly.
