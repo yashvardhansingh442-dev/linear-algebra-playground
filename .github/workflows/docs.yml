@@ -1,76 +1,88 @@
-name: Notebooks & Curriculum
+name: Docs
 
-# Executes curriculum Python scripts (and any Jupyter notebooks) top to bottom
-# so lesson examples never silently rot.
+# Builds the MkDocs site when mkdocs.yml (or docs/mkdocs.yml) is present.
+# Pull requests only build (to catch broken links and docstrings).
+# Pushes to main also deploy the site to GitHub Pages.
 
 on:
   push:
     branches: [main]
     paths:
-      - "curriculum/**"
+      - "docs/**"
+      - "mkdocs.yml"
       - "src/**"
+      - "curriculum/**"
       - "pyproject.toml"
-      - ".github/workflows/notebook.yml"
+      - ".github/workflows/docs.yml"
   pull_request:
     paths:
-      - "curriculum/**"
+      - "docs/**"
+      - "mkdocs.yml"
       - "src/**"
+      - "curriculum/**"
       - "pyproject.toml"
-      - ".github/workflows/notebook.yml"
-  schedule:
-    # Weekly run (Monday 06:00 UTC) to catch breakage from new NumPy/SciPy releases
-    - cron: "0 6 * * 1"
+      - ".github/workflows/docs.yml"
   workflow_dispatch:
 
 concurrency:
-  group: notebooks-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  run-curriculum:
-    name: Run curriculum (Python ${{ matrix.python-version }})
+  build:
+    name: Build docs
+    if: hashFiles('mkdocs.yml', 'docs/mkdocs.yml') != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.12"]
-
+    timeout-minutes: 15
     env:
-      MPLBACKEND: Agg          # headless Matplotlib, no display needed
-      PYTHONHASHSEED: "0"      # reproducible runs
+      MPLBACKEND: Agg
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
 
-      - name: Install package with notebook and dev dependencies
+      - name: Install package with docs dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,notebooks]"
+          python -m pip install -e ".[docs]"
 
-      - name: Execute curriculum Python scripts
+      - name: Build site (strict mode, warnings fail the build)
         run: |
-          set -euo pipefail
-          while IFS= read -r -d '' script; do
-            echo "Running $script..."
-            python "$script"
-          done < <(find curriculum -name '*.py' -print0 | sort -z)
-
-      - name: Execute curriculum notebooks (if present)
-        run: |
-          if find curriculum -name '*.ipynb' -print -quit | grep -q .; then
-            pytest --nbmake --nbmake-timeout=300 curriculum/
+          if [ -f docs/mkdocs.yml ]; then
+            mkdocs build -f docs/mkdocs.yml --strict -d ../site
           else
-            echo "No .ipynb notebooks in curriculum/ yet; skipping nbmake."
+            mkdocs build --strict
           fi
+
+      - name: Upload site artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
