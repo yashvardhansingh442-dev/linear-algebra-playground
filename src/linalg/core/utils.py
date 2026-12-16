@@ -8,6 +8,7 @@ ragged rows, wrong shapes, NaN/inf) is implemented once, here.
 NumPy arrays are accepted as input for convenience and converted to plain
 lists of lists -- the algorithms themselves never touch NumPy.
 """
+
 import math
 import numbers
 import sys
@@ -102,7 +103,7 @@ def pivot_tolerance(M, tol=None):
 
 def mat_vec(A, v):
     """Matrix-vector product A @ v for plain lists."""
-    return [sum(a * x for a, x in zip(row, v)) for row in A]
+    return [sum(a * x for a, x in zip(row, v, strict=True)) for row in A]
 
 
 def norm(v):
