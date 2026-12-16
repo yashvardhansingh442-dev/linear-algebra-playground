@@ -1,9 +1,16 @@
 import math
-import warnings
 import random
+import warnings
 
 from ..core.determinant import determinant
-from ..core.utils import as_square_matrix, mat_vec, norm, max_abs, print_matrix
+from ..core.utils import (
+    as_square_matrix,
+    as_vector,
+    mat_vec,
+    max_abs,
+    norm,
+    print_matrix,
+)
 
 # Relative tolerance used to decide when roots of a polynomial coincide.
 _ROOT_TOL = 1e-12
@@ -18,6 +25,7 @@ def _trace(M):
 # Characteristic polynomial (small matrices only: n = 2 or 3)
 # ---------------------------------------------------------------------------
 
+
 def characteristic_polynomial(A):
     """
     Return the coefficients [c_n, c_{n-1}, ..., c_0] of the characteristic
@@ -27,7 +35,8 @@ def characteristic_polynomial(A):
     Derived by hand from known identities (not by symbolically expanding
     the determinant), which is only practical for n = 2 or 3:
         n = 2: lambda^2 - trace(A)*lambda + det(A)
-        n = 3: lambda^3 - trace(A)*lambda^2 + (sum of principal 2x2 minors)*lambda - det(A)
+        n = 3: lambda^3 - trace(A)*lambda^2
+               + (sum of principal 2x2 minors)*lambda - det(A)
     """
     A = as_square_matrix(A, "Eigen computations")
     n = len(A)
@@ -82,14 +91,14 @@ def _solve_cubic(coeffs):
     _, b, c, d = coeffs
     shift = b / 3
     p = c - b * b / 3
-    q = 2 * b ** 3 / 27 - b * c / 3 + d
+    q = 2 * b**3 / 27 - b * c / 3 + d
 
     coef_scale = max(abs(b), math.sqrt(abs(c)), abs(d) ** (1 / 3))
-    if abs(p) <= _ROOT_TOL * coef_scale ** 2 and abs(q) <= _ROOT_TOL * coef_scale ** 3:
+    if abs(p) <= _ROOT_TOL * coef_scale**2 and abs(q) <= _ROOT_TOL * coef_scale**3:
         return [-shift] * 3  # triple root
 
-    disc = -(4 * p ** 3 + 27 * q * q)
-    scale = max(abs(4 * p ** 3), 27 * q * q)
+    disc = -(4 * p**3 + 27 * q * q)
+    scale = max(abs(4 * p**3), 27 * q * q)
 
     if disc < -_ROOT_TOL * scale:
         raise ValueError(_COMPLEX_MSG)
@@ -121,6 +130,7 @@ def eigenvalues(A):
 # ---------------------------------------------------------------------------
 # Eigenvectors: solve (A - lambda*I)v = 0 by hand via Gauss-Jordan elimination
 # ---------------------------------------------------------------------------
+
 
 def _null_space_basis(M, tol=None):
     """
@@ -231,6 +241,7 @@ def eigen(A):
 # Power iteration: dominant eigenvalue/eigenvector for larger matrices
 # ---------------------------------------------------------------------------
 
+
 def power_iteration(A, num_iterations=1000, tol=1e-10, start=None):
     """
     Estimate the dominant eigenvalue and eigenvector of A using power iteration:
@@ -255,8 +266,10 @@ def power_iteration(A, num_iterations=1000, tol=1e-10, start=None):
     if start is None:
         rng = random.Random(0)
         start = [rng.uniform(-1.0, 1.0) for _ in range(n)]
-    elif len(start) != n:
-        raise ValueError(f"start has {len(start)} entries but A is {n}x{n}.")
+    else:
+        start = as_vector(start, "start")
+        if len(start) != n:
+            raise ValueError(f"start has {len(start)} entries but A is {n}x{n}.")
     v = _normalize([float(x) for x in start])
 
     lam = 0.0
@@ -266,8 +279,9 @@ def power_iteration(A, num_iterations=1000, tol=1e-10, start=None):
         if Av_norm == 0:
             return 0.0, v  # v is in the null space: eigenvalue 0
 
-        lam = sum(vi * wi for vi, wi in zip(v, Av))  # Rayleigh quotient (v is unit length)
-        residual = norm([wi - lam * vi for vi, wi in zip(v, Av)])
+        # Rayleigh quotient (v is unit length)
+        lam = sum(vi * wi for vi, wi in zip(v, Av, strict=True))
+        residual = norm([wi - lam * vi for vi, wi in zip(v, Av, strict=True)])
         if residual <= tol * max(1.0, abs(lam)):
             return lam, v
         v = [x / Av_norm for x in Av]
@@ -283,32 +297,39 @@ def power_iteration(A, num_iterations=1000, tol=1e-10, start=None):
 
 # ---------------------- TEST ----------------------
 if __name__ == "__main__":
+
     def check(M):
         print_matrix(M, "Matrix")
         vals, vecs = eigen(M)
         print("Eigenvalues:", [round(v, 4) for v in vals])
-        for lam, vec in zip(vals, vecs):
-            print(f"  eigenvector for {round(lam, 4)}:", [round(x, 4) + 0.0 for x in vec])
+        for lam, vec in zip(vals, vecs, strict=True):
+            rounded = [round(x, 4) + 0.0 for x in vec]
+            print(f"  eigenvector for {round(lam, 4)}:", rounded)
         if len(vals) < len(M):
             print("  -> defective: fewer independent eigenvectors than n")
 
         # Verify our (value, vector) pairs actually satisfy A v = lambda v
         ok = all(
-            all(abs(a - lam * x) < 1e-6 for a, x in zip(mat_vec(M, vec), vec))
-            for lam, vec in zip(vals, vecs)
+            all(
+                abs(a - lam * x) < 1e-6
+                for a, x in zip(mat_vec(M, vec), vec, strict=True)
+            )
+            for lam, vec in zip(vals, vecs, strict=True)
         )
         print("A v == lambda v for all pairs:", ok)
         try:
             import numpy as np
-            print("NumPy eigenvalues:", sorted(round(float(v), 4) for v in np.linalg.eigvals(M)))
+
+            np_vals = sorted(round(float(v), 4) for v in np.linalg.eigvals(M))
+            print("NumPy eigenvalues:", np_vals)
         except ImportError:
             print("NumPy is not installed. Skipping verification.")
         print()
 
-    check([[4, 1], [2, 3]])                                # 2x2, distinct
-    check([[2, -1, 0], [-1, 2, -1], [0, -1, 2]])           # 3x3, distinct
-    check([[2, 0, 0], [0, 2, 0], [0, 0, 3]])               # repeated, full eigenspace
-    check([[2, 1], [0, 2]])                                # repeated, defective
+    check([[4, 1], [2, 3]])  # 2x2, distinct
+    check([[2, -1, 0], [-1, 2, -1], [0, -1, 2]])  # 3x3, distinct
+    check([[2, 0, 0], [0, 2, 0], [0, 0, 3]])  # repeated, full eigenspace
+    check([[2, 1], [0, 2]])  # repeated, defective
 
     B = [[2, -1, 0], [-1, 2, -1], [0, -1, 2]]
     print("Power iteration on B (dominant eigenvalue/eigenvector):")
@@ -317,7 +338,9 @@ if __name__ == "__main__":
     print("Dominant eigenvector:", [round(x, 4) + 0.0 for x in dom_vec])
     try:
         import numpy as np
-        print("NumPy largest |eigenvalue|:", round(float(max(np.linalg.eigvals(B), key=abs)), 4))
+
+        dom_np = round(float(max(np.linalg.eigvals(B), key=abs)), 4)
+        print("NumPy largest |eigenvalue|:", dom_np)
     except ImportError:
         pass
 
