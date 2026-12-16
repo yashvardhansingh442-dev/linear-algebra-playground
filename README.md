@@ -199,7 +199,7 @@ Pass an explicit `tol=` to `solve`, `inverse`, or `determinant_elimination` when
 
 ## Developer setup & testing
 
-Tests live in `tests/unit/` and run in GitHub Actions (`.github/workflows/ci.yml`) across Python `3.10`, `3.11`, and `3.12`. Note that `pyproject.toml` configures `filterwarnings = ["error"]`, so any unexpected `RuntimeWarning` fails the test suite.
+Tests live in `tests/unit/` and run in GitHub Actions (`.github/workflows/ci.yml`) with a `quality` job (`ruff check .`, `ruff format --check .`, `mypy src/`) and a `test` matrix across Python `3.10`, `3.11`, and `3.12`. `.github/workflows/notebook.yml` also executes all `curriculum/` scripts. Note that `pyproject.toml` configures `filterwarnings = ["error"]`, so any unexpected `RuntimeWarning` fails the test suite.
 
 **What the test suite verifies:**
 
@@ -223,7 +223,7 @@ Available `Makefile` targets:
 | `make test` / `make test-fast` | Run `pytest` / exclude `@pytest.mark.slow` tests |
 | `make cov` | Run `pytest` with terminal + HTML branch coverage (`htmlcov/index.html`) |
 | `make lint` / `make format` | Run `ruff check .` / auto-fix and `ruff format .` |
-| `make typecheck` | Run `mypy src/` (strict mode configured in `pyproject.toml`) |
+| `make typecheck` | Run `mypy src/` (`strict = false` in `pyproject.toml` until types are added) |
 | `make check` | Run `lint`, `format-check`, `typecheck`, and `test` together |
 | `make bench` | Benchmark pure-Python routines vs. NumPy |
 | `make build` | Build source distribution and wheel via `hatchling` |
@@ -247,7 +247,7 @@ linear-algebra-playground/
 ├── benchmarks/                  # Speed & Hilbert accuracy comparison vs. NumPy
 ├── curriculum/                  # Topic-organized study scripts (factorization, stability with SciPy/NumPy)
 ├── experimentation/             # Exploratory `learning code/` & `projects/` prototypes using NumPy/SciPy
-├── docs/                        # Reference books, papers, and `requirements/` files
+├── docs/                        # Books, papers & requirements (see `docs/README.md` & `docs/LICENSE`)
 ├── Makefile                     # Dev task runner
 └── pyproject.toml               # Build, Ruff, Pytest, Mypy, and Coverage config
 ```
