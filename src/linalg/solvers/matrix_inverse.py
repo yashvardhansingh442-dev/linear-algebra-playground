@@ -19,8 +19,8 @@ def inverse(A, tol=None):
     n = len(A)
     eps = pivot_tolerance(A, tol)
 
-    I = identity(n)
-    aug = [[float(x) for x in A[i]] + I[i] for i in range(n)]
+    ident = identity(n)
+    aug = [[float(x) for x in A[i]] + ident[i] for i in range(n)]
 
     for col in range(n):
         pivot_row = max(range(col, n), key=lambda r: abs(aug[r][col]))
@@ -37,7 +37,8 @@ def inverse(A, tol=None):
             if row != col:
                 factor = aug[row][col]
                 if factor != 0:
-                    aug[row] = [aug[row][k] - factor * aug[col][k] for k in range(2 * n)]
+                    for k in range(col, 2 * n):
+                        aug[row][k] -= factor * aug[col][k]
 
     return [row[n:] for row in aug]
 
@@ -59,6 +60,7 @@ if __name__ == "__main__":
         print_matrix(matrix_multiply(M, inv), "A @ A^-1 (should be the identity)")
         try:
             import numpy as np
+
             print("Matches np.linalg.inv:", np.allclose(inv, np.linalg.inv(M)))
         except ImportError:
             print("NumPy is not installed. Skipping verification.")
