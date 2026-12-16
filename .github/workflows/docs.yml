@@ -1,6 +1,6 @@
 name: Docs
 
-# Builds the MkDocs site on every relevant change.
+# Builds the MkDocs site when mkdocs.yml (or docs/mkdocs.yml) is present.
 # Pull requests only build (to catch broken links and docstrings).
 # Pushes to main also deploy the site to GitHub Pages.
 
@@ -24,7 +24,6 @@ on:
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
-# Only one deployment at a time; don't cancel a deploy that is already running
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -35,6 +34,7 @@ permissions:
 jobs:
   build:
     name: Build docs
+    if: hashFiles('mkdocs.yml', 'docs/mkdocs.yml') != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -52,13 +52,17 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install package with docs dependencies
-        # Installing the package itself lets mkdocstrings import `linalg`
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[docs]"
 
       - name: Build site (strict mode, warnings fail the build)
-        run: mkdocs build --strict
+        run: |
+          if [ -f docs/mkdocs.yml ]; then
+            mkdocs build -f docs/mkdocs.yml --strict -d ../site
+          else
+            mkdocs build --strict
+          fi
 
       - name: Upload site artifact
         if: github.event_name != 'pull_request'
@@ -72,8 +76,8 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      pages: write       # publish to Pages
-      id-token: write    # verify the deployment source
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

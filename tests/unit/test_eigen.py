@@ -3,6 +3,7 @@ import warnings
 import numpy as np
 import pytest
 
+from linalg.core.utils import mat_vec
 from linalg.decompositions.eigen import (
     characteristic_polynomial,
     eigen,
@@ -10,26 +11,29 @@ from linalg.decompositions.eigen import (
     eigenvalues,
     power_iteration,
 )
-from linalg.core.utils import mat_vec
 
 
 def assert_valid_pairs(A, vals, vecs):
     """Every (lambda, v) pair must satisfy A v = lambda v with ||v|| = 1."""
-    for lam, v in zip(vals, vecs):
+    for lam, v in zip(vals, vecs, strict=True):
         assert np.linalg.norm(v) == pytest.approx(1.0)
         assert mat_vec(A, v) == pytest.approx([lam * x for x in v], abs=1e-8)
 
 
 def sym(rng, n):
     """Random symmetric matrix => guaranteed real eigenvalues."""
-    M = np.array([[rng.randint(-5, 5) for _ in range(n)] for _ in range(n)], dtype=float)
+    M = np.array(
+        [[rng.randint(-5, 5) for _ in range(n)] for _ in range(n)],
+        dtype=float,
+    )
     return ((M + M.T) / 2).tolist()
 
 
 def test_characteristic_polynomial_coefficients():
     assert characteristic_polynomial([[4, 1], [2, 3]]) == [1, -7, 10]
     # (x-1)(x-2)(x-3) = x^3 - 6x^2 + 11x - 6 for diag(1, 2, 3)
-    assert characteristic_polynomial([[1, 0, 0], [0, 2, 0], [0, 0, 3]]) == [1, -6, 11, -6]
+    diag = [[1, 0, 0], [0, 2, 0], [0, 0, 3]]
+    assert characteristic_polynomial(diag) == [1, -6, 11, -6]
 
 
 @pytest.mark.parametrize("n", [2, 3])
@@ -57,24 +61,28 @@ def test_nonsymmetric_real_eigenvalues():
 
 # ---- repeated eigenvalues: used to raise a bogus "complex eigenvalues" error ----
 
-@pytest.mark.parametrize("A, expected", [
-    ([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [1, 1, 1]),            # triple root
-    ([[2, 0, 0], [0, 2, 0], [0, 0, 3]], [2, 2, 3]),            # double + simple
-    ([[3, 0, 0], [0, 1, 0], [0, 0, 1]], [1, 1, 3]),            # double below simple
-    ([[0, 0, 0], [0, 0, 0], [0, 0, 0]], [0, 0, 0]),            # zero matrix
-    ([[5, 0], [0, 5]], [5, 5]),                                 # 2x2 repeated
-    ([[2, 1, 0], [0, 2, 1], [0, 0, 2]], [2, 2, 2]),            # Jordan block
-])
+
+@pytest.mark.parametrize(
+    "A, expected",
+    [
+        ([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [1, 1, 1]),  # triple root
+        ([[2, 0, 0], [0, 2, 0], [0, 0, 3]], [2, 2, 3]),  # double + simple
+        ([[3, 0, 0], [0, 1, 0], [0, 0, 1]], [1, 1, 3]),  # double below simple
+        ([[0, 0, 0], [0, 0, 0], [0, 0, 0]], [0, 0, 0]),  # zero matrix
+        ([[5, 0], [0, 5]], [5, 5]),  # 2x2 repeated
+        ([[2, 1, 0], [0, 2, 1], [0, 0, 2]], [2, 2, 2]),  # Jordan block
+    ],
+)
 def test_repeated_eigenvalues(A, expected):
     assert eigenvalues(A) == pytest.approx(expected, abs=1e-8)
 
 
 def test_identity_has_a_full_eigenbasis():
-    I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-    vals, vecs = eigen(I)
+    ident = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    vals, vecs = eigen(ident)
     assert vals == pytest.approx([1, 1, 1])
     assert np.linalg.matrix_rank(np.array(vecs)) == 3  # three *different* vectors
-    assert_valid_pairs(I, vals, vecs)
+    assert_valid_pairs(ident, vals, vecs)
 
 
 def test_repeated_eigenvalue_with_full_eigenspace():
@@ -100,10 +108,14 @@ def test_eigenspace_rejects_non_eigenvalue():
 
 # ---- error handling ----
 
-@pytest.mark.parametrize("A", [
-    [[0, -1], [1, 0]],                          # 90-degree rotation: +-i
-    [[0, -1, 0], [1, 0, 0], [0, 0, 1]],         # rotation about z: 1, +-i
-])
+
+@pytest.mark.parametrize(
+    "A",
+    [
+        [[0, -1], [1, 0]],  # 90-degree rotation: +-i
+        [[0, -1, 0], [1, 0, 0], [0, 0, 1]],  # rotation about z: 1, +-i
+    ],
+)
 def test_complex_eigenvalues_raise(A):
     with pytest.raises(ValueError, match="complex"):
         eigenvalues(A)
@@ -122,6 +134,7 @@ def test_bad_input_raises_value_error(A):
 
 # ---- power iteration ----
 
+
 @pytest.mark.parametrize("n", [2, 3, 5, 8])
 def test_power_iteration_finds_dominant_eigenpair(rng, n):
     for _ in range(20):
@@ -136,7 +149,7 @@ def test_power_iteration_finds_dominant_eigenpair(rng, n):
 
 
 def test_power_iteration_handles_negative_dominant_eigenvalue():
-    lam, v = power_iteration([[-5, 0], [0, 1]])
+    lam, _ = power_iteration([[-5, 0], [0, 1]])
     assert lam == pytest.approx(-5)
 
 
@@ -164,6 +177,10 @@ def test_power_iteration_rejects_bad_arguments():
     with pytest.raises(ValueError):
         power_iteration([[1, 0], [0, 1]], start=[1, 2, 3])
     with pytest.raises(ValueError):
+        power_iteration([[1, 0], [0, 1]], start=[float("nan"), 1.0])
+    with pytest.raises(ValueError):
+        power_iteration([[1, 0], [0, 1]], start=[True, False])
+    with pytest.raises(ValueError):
         power_iteration([[1, 2, 3], [4, 5, 6]])
 
 
@@ -174,7 +191,7 @@ def test_no_warning_on_normal_convergence():
 
 
 def test_triangular_matrices_with_repeated_eigenvalues(rng):
-    """Triangular => eigenvalues are exactly the diagonal, repeats and defective cases included."""
+    """Triangular matrices: eigenvalues equal diagonal (repeats/defective)."""
     for _ in range(300):
         d = [rng.choice([-2, -1, 0, 1, 2, 3]) for _ in range(3)]
         U = [
