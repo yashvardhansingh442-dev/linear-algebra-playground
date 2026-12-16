@@ -1,4 +1,10 @@
-from ..core.utils import as_matrix, as_vector, shape, pivot_tolerance, print_matrix
+from ..core.utils import (
+    as_matrix,
+    as_vector,
+    pivot_tolerance,
+    print_matrix,
+    shape,
+)
 
 
 def _validate_system(A, b):
@@ -7,7 +13,9 @@ def _validate_system(A, b):
     b = as_vector(b, "Vector b")
     rows_A, cols_A = shape(A)
     if rows_A != cols_A:
-        raise ValueError(f"Gaussian elimination here requires a square A, got {rows_A}x{cols_A}.")
+        raise ValueError(
+            f"Gaussian elimination here requires a square A, got {rows_A}x{cols_A}."
+        )
     if len(b) != rows_A:
         raise ValueError(f"b has {len(b)} entries but A has {rows_A} rows.")
     return A, b, rows_A
@@ -40,7 +48,8 @@ def forward_elimination(A, b, tol=None):
         # Eliminate this column from every row below the pivot
         for row in range(col + 1, n):
             factor = aug[row][col] / aug[col][col]
-            aug[row] = [aug[row][k] - factor * aug[col][k] for k in range(n + 1)]
+            for k in range(col, n + 1):
+                aug[row][k] -= factor * aug[col][k]
 
     return aug
 
@@ -49,10 +58,15 @@ def back_substitution(aug):
     """
     Solve for x given an augmented matrix already in row echelon form.
     """
-    n = len(aug)
+    aug = as_matrix(aug, "Augmented matrix")
+    n, cols = shape(aug)
+    if cols != n + 1:
+        raise ValueError(f"Augmented matrix must have shape n x (n+1), got {n}x{cols}.")
     x = [0.0] * n
 
     for i in range(n - 1, -1, -1):
+        if aug[i][i] == 0:
+            raise ValueError("Matrix is singular; system has no unique solution.")
         total = aug[i][n]
         for j in range(i + 1, n):
             total -= aug[i][j] * x[j]
@@ -85,6 +99,7 @@ if __name__ == "__main__":
         print("Solution x:", [round(val, 4) for val in x])
         try:
             import numpy as np
+
             numpy_x = np.linalg.solve(A, b)
             print("NumPy Check:", [round(float(val), 4) for val in numpy_x])
             print("Results Match:", np.allclose(x, numpy_x))
