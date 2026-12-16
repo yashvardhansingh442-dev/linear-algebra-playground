@@ -5,7 +5,8 @@ def get_minor(M, i, j):
     """Return the minor of M with row i and column j removed."""
     return [
         [M[row][col] for col in range(len(M)) if col != j]
-        for row in range(len(M)) if row != i
+        for row in range(len(M))
+        if row != i
     ]
 
 
@@ -66,7 +67,7 @@ def determinant_elimination(M, tol=None):
         det *= A[col][col]
         for row in range(col + 1, n):
             factor = A[row][col] / A[col][col]
-            for k in range(col, n):
+            for k in range(col + 1, n):
                 A[row][k] -= factor * A[col][k]
 
     return sign * det
@@ -74,21 +75,9 @@ def determinant_elimination(M, tol=None):
 
 # ---------------------- TEST ----------------------
 if __name__ == "__main__":
-    A = [
-        [1, 2],
-        [3, 4]
-    ]
-    B = [
-        [6, 1, 1],
-        [4, -2, 5],
-        [2, 8, 7]
-    ]
-    C = [
-        [2, 0, 0, 1],
-        [1, 3, 0, 0],
-        [0, 1, 2, 0],
-        [1, 0, 1, 4]
-    ]
+    A = [[1, 2], [3, 4]]
+    B = [[6, 1, 1], [4, -2, 5], [2, 8, 7]]
+    C = [[2, 0, 0, 1], [1, 3, 0, 0], [0, 1, 2, 0], [1, 0, 1, 4]]
 
     for name, M in [("A (2x2)", A), ("B (3x3)", B), ("C (4x4)", C)]:
         print_matrix(M, f"Matrix {name}")
@@ -99,17 +88,24 @@ if __name__ == "__main__":
 
         try:
             import numpy as np
+
             numpy_result = np.linalg.det(M)
             print(f"NumPy Check:                {round(float(numpy_result), 10)}")
-            print("Results Match:", abs(result - numpy_result) < 1e-9
-                  and abs(fast - numpy_result) < 1e-9)
+            print(
+                "Results Match:",
+                abs(result - numpy_result) < 1e-9 and abs(fast - numpy_result) < 1e-9,
+            )
         except ImportError:
             print("NumPy is not installed. Skipping verification.")
         print()
 
     # Singular matrix: rows 1 and 2 are proportional
-    print("det of singular [[1,2],[2,4]]:",
-          determinant([[1, 2], [2, 4]]), "/", determinant_elimination([[1, 2], [2, 4]]))
+    print(
+        "det of singular [[1,2],[2,4]]:",
+        determinant([[1, 2], [2, 4]]),
+        "/",
+        determinant_elimination([[1, 2], [2, 4]]),
+    )
 
     # Non-square matrix should raise
     try:

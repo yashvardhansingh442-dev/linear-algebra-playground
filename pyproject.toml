@@ -16,7 +16,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [
-    { name = "Yash YOUR-FAMILY-NAME" },  # add: email = "YOUR-EMAIL@example.com"
+    { name = "Yashvardhan Singh", email = "yashvardhansingh442@gmail.com" },
 ]
 keywords = [
     "linear algebra",
@@ -37,7 +37,6 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Education",
     "Topic :: Scientific/Engineering :: Mathematics",
-    "Typing :: Typed",
 ]
 
 # Runtime dependencies (what `pip install -e .` installs)
@@ -93,7 +92,7 @@ packages = ["src/linalg"]
 line-length = 88
 target-version = "py310"
 src = ["src", "tests"]
-extend-exclude = ["docs/_build", ".venv"]
+extend-exclude = ["docs/_build", ".venv", "experimentation"]
 
 [tool.ruff.lint]
 select = [
@@ -118,7 +117,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B011"]                 # allow `assert False` in tests
-"curriculum/**" = ["E501", "T201"]    # lessons can have long lines and prints
+"curriculum/**" = ["E402", "E501", "E702", "T201"]    # lessons can have long lines, inline prints, and late imports
 "**/__init__.py" = ["F401"]           # re-exports are intentional
 
 [tool.ruff.lint.isort]
@@ -152,10 +151,10 @@ filterwarnings = [
 [tool.mypy]
 python_version = "3.10"
 files = ["src"]
-strict = true
+strict = false                 # flip to true once src/linalg/ has full type annotations
 warn_unused_ignores = true
 warn_return_any = true
-disallow_untyped_defs = true
+disallow_untyped_defs = false
 plugins = ["numpy.typing.mypy_plugin"]
 
 [[tool.mypy.overrides]]

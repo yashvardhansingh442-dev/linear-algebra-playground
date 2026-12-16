@@ -43,9 +43,9 @@ def test_does_not_mutate_inputs():
 
 
 def test_accepts_numpy_arrays():
-    assert solve(np.array([[2.0, 1.0], [1.0, 3.0]]), np.array([1.0, 2.0])) == pytest.approx(
-        np.linalg.solve([[2, 1], [1, 3]], [1, 2])
-    )
+    assert solve(
+        np.array([[2.0, 1.0], [1.0, 3.0]]), np.array([1.0, 2.0])
+    ) == pytest.approx(np.linalg.solve([[2, 1], [1, 3]], [1, 2]))
 
 
 def test_exactly_singular_raises():
@@ -67,12 +67,28 @@ def test_hilbert_matrix_is_ill_conditioned_but_not_singular():
     assert solve(H, b) == pytest.approx(x_true, rel=1e-5)
 
 
-@pytest.mark.parametrize("A, b", [
-    ([[1, 2, 3], [4, 5, 6]], [1, 2]),  # not square
-    ([[1, 2], [3, 4]], [1, 2, 3]),     # b too long
-    ([[1, 2], [3]], [1, 2]),           # ragged
-    ([], []),                          # empty
-])
+@pytest.mark.parametrize(
+    "A, b",
+    [
+        ([[1, 2, 3], [4, 5, 6]], [1, 2]),  # not square
+        ([[1, 2], [3, 4]], [1, 2, 3]),  # b too long
+        ([[1, 2], [3]], [1, 2]),  # ragged
+        ([], []),  # empty
+    ],
+)
 def test_bad_input_raises_value_error(A, b):
     with pytest.raises(ValueError):
         solve(A, b)
+
+
+@pytest.mark.parametrize(
+    "aug",
+    [
+        [],
+        [[1, 2, 3]],
+        [[1, 0, 1], [0, 0, 2]],
+    ],
+)
+def test_back_substitution_rejects_bad_or_singular_input(aug):
+    with pytest.raises(ValueError):
+        back_substitution(aug)
