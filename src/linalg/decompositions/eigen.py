@@ -62,69 +62,135 @@ _COMPLEX_MSG = "Matrix has complex eigenvalues; this repo only handles the real 
 
 
 def _solve_quadratic(coeffs):
-    """Solve x^2 + b*x + c = 0 (a = 1). Returns real roots, ascending."""
+    """
+    Real roots of x^2 + b*x + c = 0, ascending.
+
+    Computes the larger-magnitude root first and gets the other from the
+    product of the roots (c), which avoids cancellation.
+    """
     _, b, c = coeffs
     discriminant = b * b - 4 * c
-    if discriminant < 0:
-        # Rounding can push a true double root slightly negative.
-        if discriminant < -_ROOT_TOL * max(b * b, abs(4 * c)):
-            raise ValueError(_COMPLEX_MSG)
-        discriminant = 0.0
-    root = math.sqrt(discriminant)
-    return sorted([(-b + root) / 2, (-b - root) / 2])
+    scale = max(b * b, abs(4 * c))
+    if discriminant < -_ROOT_TOL * scale:
+        raise ValueError(_COMPLEX_MSG)
+    if discriminant <= 1e-14 * scale:  # double root, up to rounding
+        return [-b / 2, -b / 2]
+    big = -(b + math.copysign(math.sqrt(discriminant), b)) / 2
+    return sorted([big, c / big])
+
+
+def _outer_root(b, c, d):
+    """
+    The most isolated real root of x^3 + b*x^2 + c*x + d, by bisection.
+
+    It lies on the side of the inflection point -b/3 where the sign changes.
+    """
+
+    def f(x):
+        return ((x + b) * x + c) * x + d
+
+    inner = -b / 3
+    bound = 1 + max(abs(b), abs(c), abs(d))  # Cauchy bound on every root
+    positive = f(inner) <= 0  # is the root to the right of the inflection?
+    outer = bound if positive else -bound
+    while True:
+        mid = (inner + outer) / 2
+        if mid in (inner, outer):
+            return mid
+        if (f(mid) > 0) == positive:
+            outer = mid
+        else:
+            inner = mid
 
 
 def _solve_cubic(coeffs):
     """
     Real roots of x^3 + b*x^2 + c*x + d = 0, ascending, with multiplicity.
 
-    Hand-rolled (no numpy.roots): shift to the depressed cubic
-        t^3 + p*t + q = 0,   x = t - b/3
-    and use the discriminant  D = -(4p^3 + 27q^2)  to pick the case:
-        D > 0  -> three distinct real roots (trigonometric form)
-        D ~ 0  -> a repeated root (closed form, exact to rounding)
-        D < 0  -> one real + two complex roots -> unsupported, raise
-    Detecting D ~ 0 with a tolerance matters: a matrix like the identity
-    has a triple root, and rounding noise would otherwise make it look
-    complex.
+    Find the most isolated root r, divide it out, and solve the remaining
+    quadratic. Raises ValueError if that quadratic has complex roots.
     """
     _, b, c, d = coeffs
-    shift = b / 3
+    shift = -b / 3
     p = c - b * b / 3
     q = 2 * b**3 / 27 - b * c / 3 + d
+    size = max(abs(b), math.sqrt(abs(c)), abs(d) ** (1 / 3))
+    if abs(p) <= _ROOT_TOL * size**2 and abs(q) <= _ROOT_TOL * size**3:
+        return [shift] * 3  # triple root
 
-    coef_scale = max(abs(b), math.sqrt(abs(c)), abs(d) ** (1 / 3))
-    if abs(p) <= _ROOT_TOL * coef_scale**2 and abs(q) <= _ROOT_TOL * coef_scale**3:
-        return [-shift] * 3  # triple root
+    r = _outer_root(b, c, d)
+    if r != 0 and abs(r) >= abs(shift):
+        # Vieta's formulas: accurate even when the other two roots are tiny.
+        product = -d / r
+        total = (c - product) / r
+        quadratic = [1, -total, product]
+    else:
+        quadratic = [1, b + r, c + r * (b + r)]
+    return sorted([r, *_solve_quadratic(quadratic)])
 
-    disc = -(4 * p**3 + 27 * q * q)
-    scale = max(abs(4 * p**3), 27 * q * q)
 
-    if disc < -_ROOT_TOL * scale:
-        raise ValueError(_COMPLEX_MSG)
+def _is_symmetric(A):
+    n = len(A)
+    return all(A[i][j] == A[j][i] for i in range(n) for j in range(i))
 
-    if disc <= _ROOT_TOL * scale:
-        # One simple root and one double root.
-        simple = 3 * q / p
-        double = -3 * q / (2 * p)
-        return sorted([simple - shift, double - shift, double - shift])
 
-    m = 2 * math.sqrt(-p / 3)
-    arg = (3 * q) / (p * m)
-    theta = math.acos(max(-1.0, min(1.0, arg))) / 3
-    return sorted(m * math.cos(theta - 2 * math.pi * k / 3) - shift for k in range(3))
+def _jacobi(A, max_sweeps=50):
+    """
+    Eigenpairs of a symmetric matrix by Jacobi rotations, ascending.
+
+    Each rotation zeroes one off-diagonal entry; repeating this drives A to a
+    diagonal matrix, and the accumulated rotations hold the eigenvectors.
+    Unlike the characteristic polynomial, this stays accurate when eigenvalues
+    repeat or differ widely in size.
+    """
+    n = len(A)
+    D = [[float(x) for x in row] for row in A]
+    V = [[float(i == j) for j in range(n)] for i in range(n)]
+    for _ in range(max_sweeps):
+        rotated = False
+        for i in range(n):
+            for j in range(i + 1, n):
+                off = D[i][j]
+                # Skip entries too small to change either diagonal entry.
+                if abs(off) <= 1e-17 * (abs(D[i][i]) + abs(D[j][j])):
+                    continue
+                rotated = True
+                theta = (D[j][j] - D[i][i]) / (2 * off)
+                t = math.copysign(1.0, theta) / (abs(theta) + math.hypot(theta, 1))
+                c = 1 / math.hypot(t, 1)
+                s = t * c
+                for M in (D, V):  # rotate columns i and j
+                    for row in M:
+                        row[i], row[j] = (
+                            c * row[i] - s * row[j],
+                            s * row[i] + c * row[j],
+                        )
+                D[i], D[j] = (  # rotate rows i and j
+                    [c * x - s * y for x, y in zip(D[i], D[j], strict=True)],
+                    [s * x + c * y for x, y in zip(D[i], D[j], strict=True)],
+                )
+                D[i][j] = D[j][i] = 0.0
+        if not rotated:
+            break
+    pairs = sorted((D[k][k], [row[k] for row in V]) for k in range(n))
+    return [value for value, _ in pairs], [vector for _, vector in pairs]
 
 
 def eigenvalues(A):
     """
-    Compute the eigenvalues of a 2x2 or 3x3 matrix from its characteristic
-    polynomial, ascending, repeated according to algebraic multiplicity.
-    Real roots only.
+    Compute the eigenvalues of a 2x2 or 3x3 matrix, ascending, repeated
+    according to algebraic multiplicity. Symmetric matrices use Jacobi
+    rotations; others use the characteristic polynomial. Real roots only.
     """
-    coeffs = characteristic_polynomial(A)
-    if len(coeffs) == 3:
-        return _solve_quadratic(coeffs)
-    return _solve_cubic(coeffs)
+    A = as_square_matrix(A, "Eigen computations")
+    if len(A) in (2, 3) and _is_symmetric(A):
+        return _jacobi(A)[0]
+    # Scale entries to at most 1 so squares and cubes cannot overflow.
+    # A power of two keeps the scaling exact.
+    scale = 2.0 ** math.frexp(max_abs(A))[1]
+    coeffs = characteristic_polynomial([[x / scale for x in row] for row in A])
+    solver = _solve_quadratic if len(coeffs) == 3 else _solve_cubic
+    return [root * scale for root in solver(coeffs)]
 
 
 # ---------------------------------------------------------------------------
@@ -132,18 +198,16 @@ def eigenvalues(A):
 # ---------------------------------------------------------------------------
 
 
-def _null_space_basis(M, tol=None):
+def _null_space_basis(M, tol):
     """
     Basis for the null space of a square matrix M, via reduced row echelon
     form: one basis vector per free column (free variable set to 1, the
     pivot variables read off from the reduced rows).
 
-    A pivot counts as zero below `tol` (default 1e-9 * max(1, max|m_ij|)).
+    A pivot with magnitude at or below `tol` counts as zero.
     """
     n = len(M)
     aug = [[float(x) for x in row] for row in M]
-    if tol is None:
-        tol = 1e-9 * max(1.0, max_abs(aug))
 
     pivot_cols = []
     row = 0
@@ -184,21 +248,25 @@ def _normalize(v):
     return [x / length for x in v]
 
 
-def eigenspace(A, lam):
+def eigenspace(A, lam, expected=1):
     """
     Unit-length basis vectors for the eigenspace of A at eigenvalue `lam`,
     found by solving (A - lam*I)v = 0. The basis has one vector per free
     variable, so a repeated eigenvalue can yield several independent vectors
     (e.g. the identity matrix has a full basis for lam = 1). The vectors are
     independent but not orthogonalised.
+
+    The pivot tolerance starts strict and loosens until `expected` vectors
+    are found, because `lam` carries rounding error.
     """
     A = as_square_matrix(A, "Eigen computations")
     n = len(A)
     shifted = [[A[i][j] - (lam if i == j else 0) for j in range(n)] for i in range(n)]
-    basis = _null_space_basis(shifted)
-    if not basis:
-        # `lam` carries rounding error; retry with a looser pivot tolerance.
-        basis = _null_space_basis(shifted, tol=1e-6 * max(1.0, max_abs(shifted)))
+    size = max_abs(A)  # not max_abs(shifted), which may be pure rounding noise
+    for relative in (1e-15, 1e-12, 1e-9, 1e-6):
+        basis = _null_space_basis(shifted, relative * size)
+        if len(basis) >= expected:
+            break
     if not basis:
         raise ValueError(f"{lam} is not an eigenvalue of A (A - lam*I is invertible).")
     return [_normalize(v) for v in basis]
@@ -219,19 +287,26 @@ def eigen(A):
     independent eigenvectors than its multiplicity, so A cannot be
     diagonalised (e.g. [[2, 1], [0, 2]]).
     """
+    A = as_square_matrix(A, "Eigen computations")
     vals = eigenvalues(A)
+    if len(A) in (2, 3) and _is_symmetric(A):
+        return _jacobi(A)
+    noise = 1e-14 * max_abs(A)  # how far apart two computed zeros can be
 
     # Group (numerically) equal eigenvalues, remembering their multiplicity.
     groups = []
     for lam in vals:
-        if groups and abs(lam - groups[-1][0]) <= 1e-7 * max(1.0, abs(lam)):
+        previous = groups[-1][0] if groups else None
+        if groups and abs(lam - previous) <= max(
+            1e-7 * max(abs(lam), abs(previous)), noise
+        ):
             groups[-1][1] += 1
         else:
             groups.append([lam, 1])
 
     out_vals, out_vecs = [], []
     for lam, multiplicity in groups:
-        for v in eigenspace(A, lam)[:multiplicity]:
+        for v in eigenspace(A, lam, multiplicity)[:multiplicity]:
             out_vals.append(lam)
             out_vecs.append(v)
     return out_vals, out_vecs
