@@ -1,7 +1,9 @@
 """
-The scripts in explorations/ are NumPy/SciPy demos, not library code, so
-they get a smoke test only: each one must run top to bottom without raising.
+The scripts in experimentation/learning code/ are NumPy/SciPy demos, not library
+code, so they get a smoke test only: each one must run top to bottom without
+raising.
 """
+
 import runpy
 from pathlib import Path
 
@@ -10,7 +12,11 @@ import pytest
 pytest.importorskip("numpy")
 pytest.importorskip("scipy")
 
-SCRIPTS = sorted((Path(__file__).parent.parent.parent / "explorations").glob("*.py"))
+SCRIPTS = sorted(
+    (Path(__file__).parent.parent.parent / "experimentation" / "learning code").glob(
+        "*.py"
+    )
+)
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda p: p.name)

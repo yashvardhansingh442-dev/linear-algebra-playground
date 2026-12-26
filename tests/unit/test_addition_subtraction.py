@@ -27,13 +27,16 @@ def test_accepts_numpy_arrays():
     assert matrix_add(np.eye(2), np.eye(2)) == [[2.0, 0.0], [0.0, 2.0]]
 
 
-@pytest.mark.parametrize("A, B", [
-    ([[1, 2]], [[1], [2]]),         # transposed shapes
-    ([[1, 2], [3, 4]], [[1, 2]]),   # row count differs
-    ([[1, 2], [3]], [[1, 2], [3, 4]]),  # ragged
-    ([], []),                        # empty
-    ([[1, float("nan")]], [[1, 2]]),  # non-finite
-])
+@pytest.mark.parametrize(
+    "A, B",
+    [
+        ([[1, 2]], [[1], [2]]),  # transposed shapes
+        ([[1, 2], [3, 4]], [[1, 2]]),  # row count differs
+        ([[1, 2], [3]], [[1, 2], [3, 4]]),  # ragged
+        ([], []),  # empty
+        ([[1, float("nan")]], [[1, 2]]),  # non-finite
+    ],
+)
 def test_bad_input_raises_value_error(A, B):
     with pytest.raises(ValueError):
         matrix_add(A, B)

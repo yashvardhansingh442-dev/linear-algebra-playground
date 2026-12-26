@@ -41,14 +41,14 @@ from linalg.decompositions.eigen import eigen, power_iteration
 
 A = [[2, 1], [1, 3]]
 
-matrix_add(A, A)             # [[4, 2], [2, 6]]
-matrix_multiply(A, A)        # [[5, 5], [5, 10]]
-determinant(A)               # 5
-determinant_elimination(A)   # 5.0
-solve(A, [1, 2])             # [0.2, 0.6]
-inverse(A)                   # [[0.6, -0.2], [-0.2, 0.4]]
-eigen(A)                     # ([1.382..., 3.618...], [[...], [...]])
-power_iteration(A)           # (3.618..., [...])  dominant eigenpair
+matrix_add(A, A)  # [[4, 2], [2, 6]]
+matrix_multiply(A, A)  # [[5, 5], [5, 10]]
+determinant(A)  # 5
+determinant_elimination(A)  # 5.0
+solve(A, [1, 2])  # [0.2, 0.6]
+inverse(A)  # [[0.6, -0.2], [-0.2, 0.4]]
+eigen(A)  # ([1.382..., 3.618...], [[...], [...]])
+power_iteration(A)  # (3.618..., [...])  dominant eigenpair
 ```
 
 **3. Run the built-in worked examples:**

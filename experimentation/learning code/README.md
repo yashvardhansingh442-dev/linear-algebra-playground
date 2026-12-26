@@ -18,5 +18,5 @@ experiments, not from-scratch implementations.
 | `linear_algebra_engine.py` | A larger NumPy-based engine (LU, QR, Jacobi eigen/SVD, CG, Cholesky) with self-checks |
 | `solver_benchmark.py` | Dense, LU, Cholesky, sparse and CG solvers compared on accuracy and speed |
 
-Run any of them directly, e.g. `python explorations/lu_decomposition.py`.
+Run any of them directly, e.g. `python experimentation/learning code/lu_decomposition.py`.
 Requires `numpy` and `scipy` (`pip install -e ".[dev]"` from the repo root).

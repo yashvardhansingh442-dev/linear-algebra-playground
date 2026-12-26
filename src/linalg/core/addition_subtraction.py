@@ -1,4 +1,4 @@
-from .utils import as_matrix, shape, print_matrix
+from .utils import as_matrix, print_matrix, shape
 
 
 def _check_same_shape(A, B, op):
@@ -35,6 +35,7 @@ if __name__ == "__main__":
 
     try:
         import numpy as np
+
         print("NumPy check (add):", np.add(A, B).tolist())
         print("NumPy check (subtract):", np.subtract(A, B).tolist())
     except ImportError:

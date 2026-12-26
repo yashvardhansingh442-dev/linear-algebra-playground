@@ -34,7 +34,9 @@ def test_singular_matrices_have_zero_determinant():
 def test_row_swap_flips_sign():
     A = [[1, 2], [3, 4]]
     swapped = [A[1], A[0]]
-    assert determinant_elimination(swapped) == pytest.approx(-determinant_elimination(A))
+    assert determinant_elimination(swapped) == pytest.approx(
+        -determinant_elimination(A)
+    )
 
 
 def test_zero_pivot_requires_swap():

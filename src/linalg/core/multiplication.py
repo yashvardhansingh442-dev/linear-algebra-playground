@@ -1,4 +1,4 @@
-from .utils import as_matrix, shape, print_matrix
+from .utils import as_matrix, print_matrix, shape
 
 
 def _validate(A, B):
@@ -83,14 +83,8 @@ def matrix_multiply_rows(A, B):
 
 # ---------------------- TEST ----------------------
 if __name__ == "__main__":
-    A = [
-        [1, 2],
-        [3, 4]
-    ]
-    B = [
-        [5, 6],
-        [7, 8]
-    ]
+    A = [[1, 2], [3, 4]]
+    B = [[5, 6], [7, 8]]
 
     dot_result = matrix_multiply(A, B)
     col_result = matrix_multiply_columns(A, B)
@@ -111,10 +105,10 @@ if __name__ == "__main__":
     # NumPy verification (optional)
     try:
         import numpy as np
+
         print("\nNumPy Check:", np.matmul(A, B).tolist())
         print("Results Match:", dot_result == np.matmul(A, B).tolist())
-        print("Non-square Match:",
-              matrix_multiply(C, D) == np.matmul(C, D).tolist())
+        print("Non-square Match:", matrix_multiply(C, D) == np.matmul(C, D).tolist())
     except ImportError:
         print("\nNumPy is not installed. Skipping verification.")
 

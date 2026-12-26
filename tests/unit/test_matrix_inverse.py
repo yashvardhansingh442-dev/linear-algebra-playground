@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from linalg.solvers.matrix_inverse import inverse
 from linalg.core.multiplication import matrix_multiply
+from linalg.solvers.matrix_inverse import inverse
 from tests.conftest import random_matrix
 
 
@@ -34,7 +34,9 @@ def test_inverse_of_inverse_is_original():
 def test_product_rule_reverses_order():
     A, B = [[2, 1], [1, 1]], [[0, 1], [1, 2]]
     AB = matrix_multiply(A, B)
-    assert inverse(AB) == pytest.approx(np.array(matrix_multiply(inverse(B), inverse(A))))
+    assert inverse(AB) == pytest.approx(
+        np.array(matrix_multiply(inverse(B), inverse(A)))
+    )
 
 
 def test_does_not_mutate_input():
@@ -43,11 +45,14 @@ def test_does_not_mutate_input():
     assert A == [[2, 1], [1, 1]]
 
 
-@pytest.mark.parametrize("A", [
-    [[1, 2], [2, 4]],
-    [[1, 2, 3], [4, 5, 6], [7, 8, 9]],
-    [[0, 0], [0, 0]],
-])
+@pytest.mark.parametrize(
+    "A",
+    [
+        [[1, 2], [2, 4]],
+        [[1, 2, 3], [4, 5, 6], [7, 8, 9]],
+        [[0, 0], [0, 0]],
+    ],
+)
 def test_singular_raises(A):
     with pytest.raises(ValueError, match="singular"):
         inverse(A)

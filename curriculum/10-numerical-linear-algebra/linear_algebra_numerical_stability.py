@@ -1,9 +1,9 @@
-
 import time
+
 import numpy as np
-from scipy.linalg import lu_factor, lu_solve, cho_factor, cho_solve
+from scipy.linalg import cho_factor, cho_solve, lu_factor, lu_solve
 from scipy.sparse import diags
-from scipy.sparse.linalg import spsolve, cg
+from scipy.sparse.linalg import cg, spsolve
 
 
 def build_spd_matrix(n):
@@ -12,9 +12,7 @@ def build_spd_matrix(n):
     off_diagonal = -1.0 * np.ones(n - 1)
 
     return diags(
-        [off_diagonal, diagonal, off_diagonal],
-        offsets=[-1, 0, 1],
-        format="csr"
+        [off_diagonal, diagonal, off_diagonal], offsets=[-1, 0, 1], format="csr"
     )
 
 
@@ -34,12 +32,7 @@ def benchmark(name, solver, A, b):
 
     error = relative_residual(A, x, b)
 
-    return {
-        "method": name,
-        "solution": x,
-        "time": elapsed,
-        "residual": error
-    }
+    return {"method": name, "solution": x, "time": elapsed, "residual": error}
 
 
 def main():
@@ -58,35 +51,14 @@ def main():
     chol, lower = cho_factor(A_dense)
 
     methods = [
-        (
-            "NumPy solve",
-            lambda: np.linalg.solve(A_dense, b),
-            A_dense
-        ),
-        (
-            "SciPy LU",
-            lambda: lu_solve((lu, piv), b),
-            A_dense
-        ),
-        (
-            "Cholesky",
-            lambda: cho_solve((chol, lower), b),
-            A_dense
-        ),
-        (
-            "Sparse direct",
-            lambda: spsolve(A_sparse, b),
-            A_sparse
-        ),
+        ("NumPy solve", lambda: np.linalg.solve(A_dense, b), A_dense),
+        ("SciPy LU", lambda: lu_solve((lu, piv), b), A_dense),
+        ("Cholesky", lambda: cho_solve((chol, lower), b), A_dense),
+        ("Sparse direct", lambda: spsolve(A_sparse, b), A_sparse),
         (
             "Conjugate gradient",
-            lambda: cg(
-                A_sparse, b,
-                rtol=1e-10,
-                atol=0.0,
-                maxiter=10 * n
-            )[0],
-            A_sparse
+            lambda: cg(A_sparse, b, rtol=1e-10, atol=0.0, maxiter=10 * n)[0],
+            A_sparse,
         ),
     ]
 
@@ -102,9 +74,8 @@ def main():
     for name, solver, matrix in methods:
         result = benchmark(name, solver, matrix, b)
 
-        solution_error = (
-            np.linalg.norm(result["solution"] - x_true)
-            / np.linalg.norm(x_true)
+        solution_error = np.linalg.norm(result["solution"] - x_true) / np.linalg.norm(
+            x_true
         )
 
         results.append(result)

@@ -42,8 +42,7 @@ Small matrices (2x2 or 3x3) are ideal. Set a random seed if randomness is involv
 import numpy as np
 from linalg.solvers.lu import lu_decompose
 
-A = np.array([[1.0, 2.0],
-              [3.0, 4.0]])
+A = np.array([[1.0, 2.0], [3.0, 4.0]])
 
 L, U, P = lu_decompose(A)
 print(L, U, P)

@@ -108,12 +108,12 @@ if __name__ == "__main__":
         print()
 
     # Singular systems should raise -- including *numerically* singular ones
-    for label, A, b in [
+    for label, bad_a, bad_b in [
         ("exactly singular", [[1, 2], [2, 4]], [3, 6]),
         ("numerically singular", [[1, 2], [1, 2.0000000000000004]], [3, 6]),
     ]:
         try:
-            solve(A, b)
+            solve(bad_a, bad_b)
             print("ERROR: should have raised")
         except ValueError as e:
             print(f"Raised correctly ({label}):", e)

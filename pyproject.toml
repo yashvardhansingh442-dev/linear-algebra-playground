@@ -52,12 +52,12 @@ notebooks = [
 # For contributors: testing, linting, typing, notebook hygiene
 dev = [
     "numpy>=1.26",   # reference implementation the tests compare against
-    "scipy",         # used by explorations/ and their smoke test
+    "scipy",         # used by experimentation/learning code/ and their smoke test
     "pytest>=8.0",
     "pytest-cov",
     "hypothesis>=6.100",
-    "ruff",
-    "mypy",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
     "pre-commit",
     "nbstripout",
     "nbmake",
@@ -155,7 +155,6 @@ strict = false                 # flip to true once src/linalg/ has full type ann
 warn_unused_ignores = true
 warn_return_any = true
 disallow_untyped_defs = false
-plugins = ["numpy.typing.mypy_plugin"]
 
 [[tool.mypy.overrides]]
 module = ["matplotlib.*"]
