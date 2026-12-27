@@ -1,4 +1,4 @@
-# Linear Algebra Playground
+<img src="assets/banner.svg" alt="Linear Algebra Playground: every algorithm in plain Python, with no runtime dependencies" width="100%">
 
 [![CI](https://github.com/yashvardhansingh442-dev/linear-algebra-playground/actions/workflows/ci.yml/badge.svg)](https://github.com/yashvardhansingh442-dev/linear-algebra-playground/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -139,6 +139,8 @@ print(values)  # [2.0]
 - Empty, ragged, or non-numeric input causes a `ValueError`.
 - `bool`, `NaN`, and infinity also cause a `ValueError`.
 - Incorrect shapes cause a `ValueError`.
+
+<img src="assets/methods.svg" alt="Gaussian elimination, power iteration and eigenvectors, drawn from the output of this library" width="100%">
 
 ## Algorithms
 
