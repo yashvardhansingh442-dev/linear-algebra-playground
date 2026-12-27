@@ -5,6 +5,8 @@ This page compares the speed and accuracy of this library with NumPy.
 The library is for learning. The benchmark shows the cost of pure Python.
 It also shows when a result can be inaccurate.
 
+<img src="benchmarks.svg" alt="Speed of linalg compared with NumPy, and accuracy on Hilbert matrices" width="100%">
+
 **Contents:** [Run](#run-the-benchmark) · [Tests](#what-the-benchmark-tests) ·
 [Tables](#how-to-read-the-tables) · [Results](#what-the-results-show) ·
 [Add a test](#add-a-test) · [Exercises](#exercises) · [Sample](#sample-results)
