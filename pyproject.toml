@@ -85,6 +85,9 @@ Changelog = "https://github.com/yashvardhansingh442-dev/linear-algebra-playgroun
 [tool.hatch.build.targets.wheel]
 packages = ["src/linalg"]
 
+[tool.hatch.build.targets.sdist]
+exclude = ["/docs/books"]
+
 # ---------------------------------------------------------------------------
 # Ruff: linting and formatting
 # ---------------------------------------------------------------------------

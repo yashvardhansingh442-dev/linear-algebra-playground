@@ -1,89 +1,194 @@
 # Benchmarks
 
-How fast and how accurate is the from-scratch code compared with NumPy?
+This page compares the speed and accuracy of this library with NumPy.
+
+The library is for learning. The benchmark shows the cost of pure Python.
+It also shows when a result can be inaccurate.
+
+**Contents:** [Run](#run-the-benchmark) · [Tests](#what-the-benchmark-tests) ·
+[Tables](#how-to-read-the-tables) · [Results](#what-the-results-show) ·
+[Add a test](#add-a-test) · [Exercises](#exercises) · [Sample](#sample-results)
+
+## Run the benchmark
 
 ```bash
 pip install -e ".[dev]"
-make bench        # or: python benchmarks/your_impl_vs_numpy.py
+python benchmarks/your_impl_vs_numpy.py
 ```
 
-## How we measure
+You can also use `make bench`.
 
-- **Timing:** `timeit` picks the loop count, repeats 5 times, and we keep the fastest. Slower runs are mostly other programs interrupting.
-- **Same input:** both sides get the same seeded random matrix. Ours takes lists, NumPy takes arrays, and the conversion is not timed. Our time does include input validation.
-- **Correctness first:** a speed result is printed only if both answers agree (relative error below `1e-8`).
-- **Relative error:** `||ours - NumPy|| / ||NumPy||`.
+Run the command in the project folder. The largest tests take most of the time.
 
-## What to look for
+For more stable results:
 
-**1. Same Big-O, very different speed.** Both multiply in O(n³). NumPy runs compiled, vectorized BLAS with cache blocking; we run the Python interpreter for every scalar operation.
+- Close other programs that use much processor time.
+- Connect a laptop to power.
+- Run the benchmark two or three times.
+- Compare results from the same computer only.
 
-**2. Check the complexity yourself.** Doubling n should cost about 2³ = 8 times more for multiplication, solve and inverse. From 100 to 200 our times grow by roughly 8 to 11 times.
+## What the benchmark tests
 
-**3. The algorithm matters more than the language.** Cofactor expansion is O(n!). Going from n = 7 to n = 9 means 8 × 9 = 72 times more work in theory, and about 80 times in the results below. Elimination barely moves.
+| Group | Functions | Sizes |
+|-------|-----------|-------|
+| Multiplication | `matrix_multiply` | 10, 50, 100, 200 |
+| Multiplication | `matrix_multiply_columns` | 10, 50, 100, 200 |
+| Multiplication | `matrix_multiply_rows` | 10, 50, 100, 200 |
+| Systems | `solve` | 10, 50, 100, 200 |
+| Inverses | `inverse` | 10, 50, 100, 200 |
+| Determinants | `determinant` | 3, 5, 7, 9 |
+| Determinants | `determinant_elimination` | 3, 5, 7, 9 |
+| Accuracy | `solve` with Hilbert matrices | 4, 6, 8, 10 |
 
-**4. Loop order matters.** The row view walks along rows of B, while the column view jumps between rows. At n = 200 the row view was fastest and the column view slowest here. At smaller n the differences are mostly noise.
+For `solve` and `inverse`, the script adds `n` to each diagonal entry.
+This makes the matrices well-conditioned.
 
-**5. Fast is not the same as accurate.** Hilbert matrices are ill-conditioned. Rule of thumb: you lose about log10(condition number) of your roughly 16 digits. NumPy loses them too, because the problem itself is sensitive.
+For determinants, the script adds the identity matrix to a random matrix.
 
-## Try it
+The Hilbert matrix entry in row `i`, column `j` is `1 / (i + j + 1)`.
+Indexes start at zero. The correct solution is a vector of ones.
 
-1. Predict the time of `matrix_multiply` at n = 400, then measure it.
-2. Remove partial pivoting from `forward_elimination` and compare the Hilbert errors, then try `[[1e-20, 1], [1, 1]]`.
-3. Fit a line to log(time) against log(n). The slope is the measured exponent.
+## Method
 
-## Not covered
+- **Time:** `timeit` selects the number of loops. It does this 5 times. We keep the fastest result.
+- **Input:** Both sides get the same random matrix. A fixed seed makes it repeatable.
+- **Conversion:** We do not measure the change from NumPy arrays to lists.
+- **Validation:** Our time includes the input checks.
+- **Agreement:** Each timed result must agree with NumPy. If it does not, the script stops.
+- **Relative error:** `||ours - NumPy|| / ||NumPy||`
 
-Memory use, addition/subtraction, eigenvalues and power iteration.
+## How to read the tables
+
+| Column | Meaning |
+|--------|---------|
+| `operation` | The function in this library |
+| `n` | The matrix is `n × n` |
+| `ours (ms)` | Best time for one call, in milliseconds |
+| `NumPy (ms)` | Best NumPy time for the same input |
+| `NumPy faster by` | Our time divided by the NumPy time |
+| `rel. error` | Difference between our result and the NumPy result |
+
+An error near `1e-16` is about the size of double-precision rounding.
+
+The Hilbert table is different. It compares each solution with the correct
+solution, not with NumPy. It does not measure time.
+
+A small difference from NumPy does not prove that a result is correct.
+Both results can have a similar error.
+
+## What the results show
+
+**1. The same complexity can give very different speeds.**
+Both libraries need O(n³) work to multiply. NumPy uses compiled, optimized code. Our code runs each operation in the Python interpreter.
+
+**2. You can see the complexity.**
+For O(n³), a matrix of double size needs about 8 times more work. From n = 100 to 200, our times increase about 6 to 9 times.
+
+**3. The algorithm is important.**
+Cofactor expansion is O(n!). From n = 7 to 9, the work increases about 72 times. The measured time increased about 70 times. Elimination increased very little.
+
+**4. The loop order can change the speed.**
+At n = 200, the row view was the fastest. The column view was the slowest. At smaller sizes, the differences were small.
+
+**5. A fast result is not always accurate.**
+Hilbert matrices are ill-conditioned. A small input error can cause a large output error. You can lose about log10(condition number) of 16 digits. This also occurs with NumPy.
+
+## What to use
+
+| Situation | Recommendation |
+|-----------|----------------|
+| You want to learn an algorithm | Use this library. Read the source. |
+| You need speed | Use NumPy. |
+| You need an exact determinant of a small integer matrix | Use `determinant`. |
+| You need a determinant of a larger matrix | Use `determinant_elimination`. |
+| You need to solve `Ax = b` | Use a solve function, not an inverse. |
+
+## Add a test
+
+The function `row` checks two results. Then it measures both functions.
+
+Add this code at the end of `main()` in `your_impl_vs_numpy.py`:
+
+```python
+from linalg.core.addition_subtraction import matrix_add
+
+header("Matrix addition")
+for n in (10, 100):
+    A, B = rng.random((n, n)), rng.random((n, n))
+    a, b = A.tolist(), B.tolist()
+    row("matrix_add", n, lambda: matrix_add(a, b), lambda: A + B)
+```
+
+Keep the conversion with `tolist()` outside the measured function.
+
+## Exercises
+
+1. Estimate the time of `matrix_multiply` at n = 400. Then measure it.
+2. Remove partial pivoting from `forward_elimination`. Then solve `[[1e-20, 1], [1, 1]]` with `b = [1, 2]` and `tol=0`. The correct answer is near `[1, 1]`.
+3. Plot log(time) against log(n). The slope shows the measured exponent.
+
+## Not measured
+
+Memory use, addition, subtraction, eigenvalues, and power iteration.
+
+## Problems and solutions
+
+| Problem | Solution |
+|---------|----------|
+| `No module named 'numpy'` | Run `pip install -e ".[dev]"`. |
+| `make` is not recognized | Run the Python command directly. |
+| `disagrees with NumPy` | Examine the named function and matrix size. |
+| Times change between runs | Stop other programs. Run again. |
 
 ## Sample results
 
-One run on a single-core x86_64 Linux sandbox. Your times will differ; compare ratios and growth, not milliseconds.
+These results come from one run on a single-core Linux x86_64 system.
+Your times will be different. Compare ratios and growth, not milliseconds.
 
-Python 3.12.3, NumPy 2.5.4, x86_64
+Python 3.12.3, NumPy 2.5.5, x86_64
 
 ### Matrix multiplication: three views
 
 | operation | n | ours (ms) | NumPy (ms) | NumPy faster by | rel. error |
 |---|---|---|---|---|---|
-| matrix_multiply | 10 | 0.0926 | 0.0007 | 139x | 9.1e-17 |
-| matrix_multiply_columns | 10 | 0.1272 | 0.0008 | 153x | 9.1e-17 |
-| matrix_multiply_rows | 10 | 0.1211 | 0.0009 | 140x | 9.1e-17 |
-| matrix_multiply | 50 | 5.6566 | 0.0050 | 1,142x | 1.0e-16 |
-| matrix_multiply_columns | 50 | 5.6390 | 0.0057 | 991x | 1.0e-16 |
-| matrix_multiply_rows | 50 | 5.9182 | 0.0058 | 1,020x | 1.0e-16 |
-| matrix_multiply | 100 | 38.5071 | 0.0318 | 1,211x | 1.1e-16 |
-| matrix_multiply_columns | 100 | 35.7629 | 0.0367 | 975x | 1.1e-16 |
-| matrix_multiply_rows | 100 | 38.5434 | 0.0360 | 1,072x | 1.1e-16 |
-| matrix_multiply | 200 | 307.8850 | 0.2797 | 1,101x | 9.5e-17 |
-| matrix_multiply_columns | 200 | 392.2323 | 0.3059 | 1,282x | 9.5e-17 |
-| matrix_multiply_rows | 200 | 296.1184 | 0.2428 | 1,220x | 9.5e-17 |
+| matrix_multiply | 10 | 0.1194 | 0.0009 | 127x | 9.1e-17 |
+| matrix_multiply_columns | 10 | 0.1278 | 0.0009 | 136x | 9.1e-17 |
+| matrix_multiply_rows | 10 | 0.1239 | 0.0010 | 129x | 9.1e-17 |
+| matrix_multiply | 50 | 5.9015 | 0.0045 | 1,309x | 1.0e-16 |
+| matrix_multiply_columns | 50 | 6.6045 | 0.0046 | 1,437x | 1.0e-16 |
+| matrix_multiply_rows | 50 | 6.1909 | 0.0045 | 1,364x | 1.0e-16 |
+| matrix_multiply | 100 | 41.3714 | 0.0265 | 1,562x | 1.1e-16 |
+| matrix_multiply_columns | 100 | 46.0387 | 0.0267 | 1,726x | 1.1e-16 |
+| matrix_multiply_rows | 100 | 42.2623 | 0.0268 | 1,578x | 1.1e-16 |
+| matrix_multiply | 200 | 306.5545 | 0.2442 | 1,255x | 9.5e-17 |
+| matrix_multiply_columns | 200 | 356.6984 | 0.2418 | 1,475x | 9.5e-17 |
+| matrix_multiply_rows | 200 | 301.8074 | 0.2358 | 1,280x | 9.5e-17 |
 
 ### Solve and inverse
 
 | operation | n | ours (ms) | NumPy (ms) | NumPy faster by | rel. error |
 |---|---|---|---|---|---|
-| solve | 10 | 0.0867 | 0.0039 | 22x | 1.0e-16 |
-| inverse | 10 | 0.1359 | 0.0055 | 25x | 2.3e-16 |
-| solve | 50 | 3.0220 | 0.0185 | 164x | 3.0e-16 |
-| inverse | 50 | 10.0934 | 0.0493 | 205x | 4.1e-16 |
-| solve | 100 | 18.2165 | 0.0575 | 317x | 4.5e-16 |
-| inverse | 100 | 82.0558 | 0.2262 | 363x | 5.0e-16 |
-| solve | 200 | 181.1728 | 0.2902 | 624x | 8.4e-16 |
-| inverse | 200 | 703.4828 | 1.2007 | 586x | 7.0e-16 |
+| solve | 10 | 0.1357 | 0.0049 | 28x | 1.0e-16 |
+| inverse | 10 | 0.1440 | 0.0055 | 26x | 2.3e-16 |
+| solve | 50 | 4.1007 | 0.0174 | 236x | 3.0e-16 |
+| inverse | 50 | 9.1515 | 0.0479 | 191x | 4.1e-16 |
+| solve | 100 | 22.0469 | 0.0610 | 361x | 4.5e-16 |
+| inverse | 100 | 66.6962 | 0.2251 | 296x | 5.0e-16 |
+| solve | 200 | 143.8453 | 0.2685 | 536x | 8.4e-16 |
+| inverse | 200 | 586.3189 | 1.3198 | 444x | 7.0e-16 |
 
-### Determinant: O(n!) cofactor vs O(n^3) elimination
+### Determinant: O(n!) cofactor vs O(n³) elimination
 
 | operation | n | ours (ms) | NumPy (ms) | NumPy faster by | rel. error |
 |---|---|---|---|---|---|
-| determinant | 3 | 0.0071 | 0.0021 | 3x | 1.1e-16 |
-| determinant_elimination | 3 | 0.0095 | 0.0019 | 5x | 1.1e-16 |
-| determinant | 5 | 0.0713 | 0.0018 | 40x | 3.3e-15 |
-| determinant_elimination | 5 | 0.0193 | 0.0022 | 9x | 1.2e-15 |
-| determinant | 7 | 2.2949 | 0.0025 | 901x | 4.3e-16 |
-| determinant_elimination | 7 | 0.0271 | 0.0023 | 12x | 4.3e-16 |
-| determinant | 9 | 182.2025 | 0.0024 | 75,030x | 2.8e-16 |
-| determinant_elimination | 9 | 0.0577 | 0.0031 | 19x | 0.0e+00 |
+| determinant | 3 | 0.0076 | 0.0023 | 3x | 1.1e-16 |
+| determinant_elimination | 3 | 0.0096 | 0.0023 | 4x | 1.1e-16 |
+| determinant | 5 | 0.0775 | 0.0025 | 31x | 3.3e-15 |
+| determinant_elimination | 5 | 0.0215 | 0.0025 | 8x | 1.2e-15 |
+| determinant | 7 | 2.8680 | 0.0028 | 1,039x | 4.3e-16 |
+| determinant_elimination | 7 | 0.0384 | 0.0027 | 14x | 4.3e-16 |
+| determinant | 9 | 205.1166 | 0.0029 | 69,688x | 2.8e-16 |
+| determinant_elimination | 9 | 0.0617 | 0.0028 | 22x | 0.0e+00 |
 
 ### Accuracy on ill-conditioned (Hilbert) matrices
 
